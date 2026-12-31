@@ -1,3 +1,4 @@
+import ast
 import sys
 from pathlib import Path
 
@@ -53,6 +54,28 @@ def test_file_missing_future_import(filepath: str) -> None:
     [error] = run_validator_for_test_file(filepath)
 
     assert error[2][:5] == "FA100"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from typing import ChainMap, Counter, OrderedDict",
+        "from typing import Callable, Iterable, Mapping, MutableSequence",
+        "import typing as t\nx: t.Pattern[str]",
+        "import typing\nx: typing.Match[str]",
+        "from typing import AsyncGenerator, AsyncContextManager",
+    ],
+)
+def test_pep585_typing_aliases(source: str) -> None:
+    checker = FutureAnnotationsChecker(tree=ast.parse(source), filename="example.py")
+    [error] = checker.run()
+    assert error[2].startswith("FA100")
+
+    with_future = "from __future__ import annotations\n" + source
+    checker = FutureAnnotationsChecker(
+        tree=ast.parse(with_future), filename="example.py"
+    )
+    assert not list(checker.run())
 
 
 def test_no_errors_force_future_annotations() -> None:
