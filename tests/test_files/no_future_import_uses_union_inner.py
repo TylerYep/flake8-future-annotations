@@ -4,5 +4,5 @@ def main() -> None:
 
 
 def hello(y: dict[str | None, int]) -> None:
-    z: tuple[str, str | None, str] = tuple(y)
-    del z
+    z: tuple[str, str | None, str] = ("a", None, "b")
+    del z, y

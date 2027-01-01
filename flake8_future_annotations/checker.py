@@ -3,6 +3,8 @@ from __future__ import annotations
 import ast
 from typing import TYPE_CHECKING, Any
 
+from typing_extensions import override
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
@@ -46,6 +48,7 @@ class FutureAnnotationsVisitor(ast.NodeVisitor):
         self.typing_imports: list[str] = []
         self.simplified_types: set[str] = set()
 
+    @override
     def visit_Import(self, node: ast.Import) -> None:
         """
         import typing
@@ -63,6 +66,7 @@ class FutureAnnotationsVisitor(ast.NodeVisitor):
 
         self.generic_visit(node)
 
+    @override
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
         """
         Detect the `from __future__ import annotations` import if present.
@@ -81,6 +85,7 @@ class FutureAnnotationsVisitor(ast.NodeVisitor):
 
         self.generic_visit(node)
 
+    @override
     def visit_Attribute(self, node: ast.Attribute) -> None:
         """
         If `import typing` or `import typing as t` is used, add simplifiable names
@@ -96,11 +101,13 @@ class FutureAnnotationsVisitor(ast.NodeVisitor):
 
     # Below this line are visits to type annotations.
 
+    @override
     def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
-        if not self.imports_future_annotations and node.annotation is not None:
+        if not self.imports_future_annotations:
             self.process_annotation(node.annotation)
         self.generic_visit(node)
 
+    @override
     def visit_arg(self, node: ast.arg) -> None:
         if not self.imports_future_annotations and node.annotation is not None:
             self.process_annotation(node.annotation)
@@ -120,9 +127,12 @@ class FutureAnnotationsVisitor(ast.NodeVisitor):
                 self.simplified_types.add("union")
             self.process_annotation(node.left)
             self.process_annotation(node.right)
-        elif isinstance(node, ast.Index):
-            # Index is only used in Python 3.7 and 3.8, deprecated after.
-            self.process_annotation(node.value)  # type: ignore[attr-defined]
+        elif type(node).__name__ == "Index":
+            # ast.Index wraps slice values on Python 3.8; later versions store
+            # the value directly. typeshed marks Index deprecated and omits .value.
+            inner = getattr(node, "value", None)
+            if isinstance(inner, ast.expr):
+                self.process_annotation(inner)
 
 
 class FutureAnnotationsChecker:

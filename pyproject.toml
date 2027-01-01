@@ -24,15 +24,16 @@ requires-python = ">=3.8"
 dependencies = [
     "flake8",
     "setuptools",
+	"typing-extensions>=4.0.0",
 ]
 
 [dependency-groups]
 dev = [
-    "mypy",
     "pre-commit",
     "pytest",
     "pytest-cov",
     "ruff",
+    "ty",
     "types-setuptools",
 ]
 
@@ -54,9 +55,6 @@ py-modules = [
 ]
 include-package-data = true
 zip-safe = false
-license-files = [
-    "LICENSE",
-]
 
 [tool.setuptools.packages.find]
 namespaces = false
@@ -66,19 +64,6 @@ exclude = ["tests*"]
 flake8_future_annotations = [
     "py.typed",
 ]
-
-[tool.mypy]
-strict = true
-warn_unreachable = true
-disallow_any_unimported = true
-extra_checks = true
-enable_error_code = "ignore-without-code"
-
-[[tool.mypy.overrides]]
-module = [
-    "tests.test_files.*",
-]
-ignore_errors = true
 
 [tool.ruff]
 target-version = "py38"
@@ -114,3 +99,15 @@ lint.ignore = [
 	"N802", # Function name `visit_Import` should be lowercase
 ]
 exclude = ["tests/test_files"]
+
+[tool.ty.rules]
+all = "error"
+
+[tool.ty.analysis]
+return-type-inference = "always"
+strict-generic-narrowing = true
+strict-equality-semantics = true
+respect-type-ignore-comments = true
+
+[tool.ty.environment]
+python-version = "3.8"
